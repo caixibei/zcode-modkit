@@ -197,7 +197,11 @@ $cV8Mono  = Count-Str $text ($v8Mono.TrimEnd(';').TrimEnd())
 $cNewSans = Count-Str $text ($newSans.TrimEnd(';').TrimEnd())
 $cNewMono = Count-Str $text ($newMono.TrimEnd(';').TrimEnd())
 
-$isUnpatched = ($cOldSans -eq 1 -and $cOldMono -eq 1)
+# ZCode 4.0.0 ships the primary --font-sans stack TWICE (the @layer theme
+# :root/:host stack plus the :root:lang(ja) [lang]:not(:lang(ja)) fallback);
+# 3.x ships it once. A clean baseline is therefore "at least one untouched
+# old stack and no patched stack", and the replace below touches every slot.
+$isUnpatched = ($cOldSans -ge 1 -and $cOldMono -eq 1 -and $cNewSans -eq 0)
 $isV1        = ($cV1Sans -eq 1 -and $cV1Mono -eq 1)
 $isV2        = ($cV2Sans -eq 1 -and $cV2Mono -eq 1)
 $isV3        = ($cV3Sans -ge 1 -and $cV3Mono -ge 1 -and $cNewSans -eq 0 -and $cV4Sans -eq 0 -and $cV5Sans -eq 0 -and $cV6Sans -eq 0 -and $cV7Sans -eq 0)
@@ -211,7 +215,7 @@ $isV9        = ($cNewSans -ge 1 -and $cNewMono -ge 1)
 # 2) determine the clean baseline asar (what the backup must contain)
 $baseText = $null
 if ($isUnpatched) {
-    Write-Host '[1/4] state: unpatched'
+    Write-Host "[1/4] state: unpatched (--font-sans x$cOldSans, --font-mono x$cOldMono)"
     $baseText = $text
 } elseif ($isV1 -or $isV2 -or $isV3 -or $isV4 -or $isV5 -or $isV6 -or $isV7 -or $isV8 -or $isV9) {
     if ($isV1) { Write-Host '[1/4] state: v1 patch detected (upgrade)' }
@@ -233,7 +237,7 @@ if ($isUnpatched) {
         }
         if ($sidecarOk) {
             $bt = $latin1.GetString([System.IO.File]::ReadAllBytes($backupPath))
-            if ((Count-Str $bt $oldSans) -eq 1 -and (Count-Str $bt $oldMono) -eq 1) {
+            if ((Count-Str $bt $oldSans) -ge 1 -and (Count-Str $bt $oldMono) -eq 1) {
                 $baseText = $bt
                 Write-Host '[2/4] clean backup verified'
             }
@@ -245,7 +249,7 @@ if ($isUnpatched) {
         foreach ($pair in @(($v1Sans, $oldSans), ($v1Mono, $oldMono), ($v2Sans, $oldSans), ($v2Mono, $oldMono), ($v3Sans, $oldSans), ($v3Mono, $oldMono), ($v4Sans, $oldSans), ($v4Mono, $oldMono), ($v5Sans, $oldSans), ($v5Mono, $oldMono), ($v6Sans, $oldSans), ($v6Mono, $oldMono), ($v7Sans, $oldSans), ($v7Mono, $oldMono), ($v8Sans, $oldSans), ($v8Mono, $oldMono), ($newSans, $oldSans), ($newMono, $oldMono))) {
             $rt = $rt.Replace($pair[0], $pair[1])
         }
-        if ((Count-Str $rt $oldSans) -ne 1 -or (Count-Str $rt $oldMono) -ne 1) {
+        if ((Count-Str $rt $oldSans) -lt 1 -or (Count-Str $rt $oldMono) -ne 1) {
             throw 'clean backup missing/invalid and cannot be reconstructed from the patched asar; refusing.'
         }
         $baseText = $rt

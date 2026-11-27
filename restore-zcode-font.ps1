@@ -113,14 +113,16 @@ $stacks = @(
 $fontHits = 0
 $reversed = $ct
 foreach ($s in $stacks) {
-    if (([regex]::Matches($reversed, [regex]::Escape($s))).Count -eq 1) {
+    # 4.0.0 writes the sans stack into two slots (primary + :lang(ja) fallback),
+    # so a known stack may legitimately occur more than once; replace all slots.
+    if (([regex]::Matches($reversed, [regex]::Escape($s))).Count -ge 1) {
         $reversed = $reversed.Replace($s, $(if ($s -like '--font-sans*') { $oldSans } else { $oldMono }))
         $fontHits++
     }
 }
 # exact pad-length match is required; also accept stacks whose padding makes the
 # replace above ambiguous by verifying the final state
-$cleanNow = (([regex]::Matches($reversed, [regex]::Escape($oldSans))).Count -eq 1 -and ([regex]::Matches($reversed, [regex]::Escape($oldMono))).Count -eq 1)
+$cleanNow = (([regex]::Matches($reversed, [regex]::Escape($oldSans))).Count -ge 1 -and ([regex]::Matches($reversed, [regex]::Escape($oldMono))).Count -eq 1)
 if ($fontHits -ge 1 -and $cleanNow -and $fontHits -eq 2) {
     $newBytes = [System.Text.Encoding]::GetEncoding(28591).GetBytes($reversed)
     [System.IO.File]::WriteAllBytes($asarPath, $newBytes)
@@ -164,7 +166,7 @@ if (Test-Path $hashPath) {
 
 # the backup must be a clean unpatched asar, never a patched one
 $bt = $latin1.GetString([System.IO.File]::ReadAllBytes($backupPath))
-if (([regex]::Matches($bt, [regex]::Escape($oldSans))).Count -ne 1 -or ([regex]::Matches($bt, [regex]::Escape($oldMono))).Count -ne 1) {
+if (([regex]::Matches($bt, [regex]::Escape($oldSans))).Count -lt 1 -or ([regex]::Matches($bt, [regex]::Escape($oldMono))).Count -ne 1) {
     Write-Host '[X] backup is not a clean original asar (looks patched or from a different ZCode version), refusing to overwrite.' -ForegroundColor Red
     Read-Host 'Press Enter to exit'
     exit 1
