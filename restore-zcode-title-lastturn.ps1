@@ -1,12 +1,13 @@
-# ZCode session title v11 restore (3.18.2) - reverses patch-zcode-title-lastturn.ps1
+# ZCode session title v11 restore (3.18.2 / 4.0.0 / 4.1.2) - reverses patch-zcode-title-lastturn.ps1
 # - Reverses all v11 additions in the CURRENT zcode.cjs in place: the refresh
 #   cooldown, the same-title skip, the turn-guard filler, the two-stage digest
-#   call, the Ntc prompt hook, the v11 Ltc cleanup, and the v11 prompt - each
-#   back to the official 3.18.2 form.
+#   call, the buildTitleMessages prompt hook, the cleanGeneratedTitle cleanup,
+#   and the v11 prompt - each back to the official form of THIS build
+#   (3.18.2 / 4.0.0 / 4.1.2), selected from the file itself.
 # - Unrelated patches in other byte regions are preserved.
 # - If the in-place reverse is not applicable, falls back to the clean whole-file
 #   backup (this erases patches applied after the backup; the script warns).
-# - Supports ZCode 3.18.2 and 4.0.0 (matches patch-zcode-title-lastturn.ps1).
+# - Supports ZCode 3.18.2, 4.0.0 and 4.1.2 (matches patch-zcode-title-lastturn.ps1).
 param(
     [switch]$NoRestart,
     [string]$TargetCjs,
@@ -129,6 +130,29 @@ $cleanupTailFn318 = 'Ftc'
 $zktRegex400 = '(?s)let c=await JOt\.call\(this,/\*ZCODE-TITLE-OVERALL\*/.*?\),\{causation:o\.causation,modelContext:o\.modelContext,messageID:t,querySource:Bzn,traceContext:n\}\)'
 $zktRegex318 = '(?s)let c=await nRt\.call\(this,/\*ZCODE-TITLE-OVERALL\*/.*?\),\{causation:o\.causation,modelContext:o\.modelContext,messageID:t,querySource:XBn,traceContext:n\}\)'
 
+# ---- 4.1.2 official signatures (ZCode 4.1.2.11125) ----
+# 4.1.2 keeps the 4.0.0 chain shape (second builder argument, simplified
+# cleanup, lr trace helper) and only renames symbols; every rename is 2->2 or
+# 3->3 chars: woi->msi xoi->gsi fpc->nhc hCe->NCe mpc->rhc hpc->ohc ypc->ahc
+# Soi->fsi JOt->MDt Bzn->J5n Coi->vsi kpc->phc xpc->fhc vri->dii.
+# Version detection must use the full prompt literal: the short names collide
+# with unrelated minified code in this bundle (Dtc= is a TypeScript compiler
+# option, function Ntc( is a Map helper, Vtc is a lexer symbol).
+$officialPrompt412 = $officialPrompt400.Replace('woi=`', 'msi=`').Replace('${xoi}', '${gsi}')
+$officialS4a412 = (New-OfficialS4a).Replace('function Ltc(', 'function rhc(').Replace('Ftc(', 'ohc(').Replace('Utc(', 'ahc(').Replace('zYo', 'fsi')
+$officialB4a412 = 'function nhc(e,t){return[{role:"system",content:t?msi.replace(gsi,()=>`- Write the title in ${t}. Keep technical terms and code identifiers in their original form.`):msi},{role:"user",content:NCe(e)}]}'
+$officialB4aCall412 = '_=nhc(e,dii(this.messageHistory.borrowReadOnlyRuntimeEntries())),v=this.createEvent'
+$v9B4a412 = 'function nhc(e,t,p){let i=(typeof p=="string"&&p)||(t?msi.replace(gsi,()=>`- Write the title in ${t}. Keep technical terms and code identifiers in their original form.`):msi);return[{role:"system",content:i},{role:"user",content:NCe(e)}]}'
+$v9B4aCall412 = '_=nhc(e,dii(this.messageHistory.borrowReadOnlyRuntimeEntries()),t.prompt),v=this.createEvent'
+$officialOba412 = 'let n=t.title,o=await this.sessionStore?.updateSession({expectedTitleSources:vsi,id:this.sessionId,title:e.title,'
+$officialZkt412 = 'let c=await MDt.call(this,e,{causation:o.causation,modelContext:o.modelContext,messageID:t,querySource:J5n,traceContext:n})'
+$officialShortGuard412 = 'phc=10;r(fhc'
+$turnGuardCtx412 = ')return!1;let o=NCe(t)'
+$v9PromptPrefix412 = '/*ZCODE-TITLE-V11*/msi=`'
+$cleanupFn412 = 'rhc'
+$cleanupTailFn412 = 'ohc'
+$zktRegex412 = '(?s)let c=await MDt\.call\(this,/\*ZCODE-TITLE-OVERALL\*/.*?\),\{causation:o\.causation,modelContext:o\.modelContext,messageID:t,querySource:J5n,traceContext:n\}\)'
+
 $refreshPrefix = '/*ZCODE-TITLE-REFRESH:'
 $refreshSameMarker = '/*ZCODE-TITLE-REFRESH-SAME*/'
 $v9Marker = '/*ZCODE-TITLE-V11*/'
@@ -247,13 +271,29 @@ $text  = $latin1.GetString($bytes)
 # parse this bundle's grammar at all
 $rawText = $text
 
-# ---- select the signature set for this build (3.18.2 or 4.0.0) ----
+# ---- select the signature set for this build (3.18.2 / 4.0.0 / 4.1.2) ----
 # Both the clean form and the patched form are recognised: the clean one keeps
-# the official woi/Dtc prompt, the patched one carries the V11 marker in front
-# of it. A 3.18.2 file never contains 'woi=`Generate', so the test is
-# unambiguous.
-$isZ400 = (((Count-Str $text 'woi=`Generate a concise title') -eq 1) -or ((Count-Str $text ('/*ZCODE-TITLE-V11*/woi=`')) -eq 1))
-if ($isZ400) {
+# the official prompt, the patched one carries the V11 marker in front of it.
+# The prompts of the three builds are mutually exclusive, so full-literal tests
+# are unambiguous. 4.1.2's short symbols are NOT usable as probes: they collide
+# with unrelated minified code in this bundle.
+$isZ412 = (((Count-Str $text $officialPrompt412) -eq 1) -or ((Count-Str $text $v9PromptPrefix412) -eq 1))
+$isZ400 = (((Count-Str $text $officialPrompt400) -eq 1) -or ((Count-Str $text $v9PromptPrefix400) -eq 1))
+if ($isZ412) {
+    $officialPrompt     = $officialPrompt412
+    $officialS4a        = $officialS4a412
+    $officialB4a        = $officialB4a412
+    $officialB4aCall    = $officialB4aCall412
+    $officialOba        = $officialOba412
+    $officialZkt        = $officialZkt412
+    $officialShortGuard = $officialShortGuard412
+    $turnGuardCtx       = $turnGuardCtx412
+    $v9PromptPrefix     = $v9PromptPrefix412
+    $cleanupFn          = $cleanupFn412
+    $cleanupTailFn      = $cleanupTailFn412
+    $zktRegex           = $zktRegex412
+    Write-Host '[1/3] build: ZCode 4.1.2 title chain (msi/nhc/rhc/MDt anchors)'
+} elseif ($isZ400) {
     $officialPrompt     = $officialPrompt400
     $officialS4a        = $officialS4a400
     $officialB4a        = $officialB4a400
@@ -302,7 +342,9 @@ $n = [int]$m.Groups[1].Value
 $refreshMarker = $refreshPrefix + $n + '*/'
 $refreshWwnNew = 'return!1;' + $refreshMarker + 'if(this.sessionTitleGenerationAttempted&&(this.turnNumber-(this.sessionTitleGenerationTurn||0))<' + $n + ')return!1;this.sessionTitleGenerationTurn=this.turnNumber;this.sessionTitleGenerationAttempted=!0;let n=this.agentTelemetry'
 $refreshObaNew = 'let n=t.title;' + $refreshSameMarker + 'if(n===e.title){this.logger?.debug("Session title generation skipped",{...dr(e.traceContext),event:"session_title_generation.skipped",module:"core.runtime",reason:"unchanged_title"});return}let o=await this.sessionStore?.updateSession({expectedTitleSources:Vtc,id:this.sessionId,title:e.title,'
-if ($isZ400) {
+if ($isZ412) {
+    $refreshObaNew = $refreshObaNew.Replace('dr(e.traceContext)', 'lr(e.traceContext)').Replace('expectedTitleSources:Vtc', 'expectedTitleSources:vsi')
+} elseif ($isZ400) {
     $refreshObaNew = $refreshObaNew.Replace('dr(e.traceContext)', 'lr(e.traceContext)').Replace('expectedTitleSources:Vtc', 'expectedTitleSources:Coi')
 }
 
@@ -337,7 +379,10 @@ $v9B4aOld = 'function Ntc(e,p){let i=p||Dtc;return[{role:"system",content:i},{ro
 $v9B4aNew = 'function Ntc(e,p){let i=(typeof p=="string"&&p)||Dtc;return[{role:"system",content:i},{role:"user",content:XTe(e)}]}'
 $v9B4aCallOld = '_=Ntc(e,t),v=this.createEvent'
 $v9B4aCallNew = '_=Ntc(e,t.prompt),v=this.createEvent'
-if ($isZ400) {
+if ($isZ412) {
+    $v9B4aCands     = @($v9B4a412)
+    $v9B4aCallCands = @($v9B4aCall412)
+} elseif ($isZ400) {
     $v9B4aCands     = @($v9B4a400)
     $v9B4aCallCands = @($v9B4aCall400)
 } else {
@@ -365,7 +410,8 @@ $text = $text.Replace($refreshObaNew, $officialOba)
 # $officialM4aCatchBody is the catch BODY (everything after ".catch(async a=>{",
 # including the closing "}"), matching patch-zcode-title-lastturn.ps1's $officialM4aCatchBody
 $officialM4aCatchBody = 'this.logger?.warn("Session title generation failed",{...dr(t.traceContext),errorMessage:a instanceof Error?a.message:String(a),event:"session_title_generation.failed",module:"core.runtime",status:"failed"})'
-if ($isZ400) {
+if ($isZ412 -or $isZ400) {
+    # both 4.x builds log through the lr trace helper instead of dr
     $officialM4aCatchBody = $officialM4aCatchBody.Replace('dr(t.traceContext)', 'lr(t.traceContext)')
 }
 $officialM4aCatch = '.catch(async a=>{' + $officialM4aCatchBody
@@ -383,7 +429,7 @@ if ((Count-Str $text $deferNew) -gt 0) {
 }
 # short-input guard (/*ZCODE-TITLE-SHORT*/): restore the official threshold
 $shortGuardMarker = '/*ZCODE-TITLE-SHORT*/'
-$shortGuardOld = $(if ($isZ400) { 'kpc=1;r(xpc' } else { 'Htc=1;r(iRt' }) + $shortGuardMarker
+$shortGuardOld = $(if ($isZ412) { 'phc=1;r(fhc' } elseif ($isZ400) { 'kpc=1;r(xpc' } else { 'Htc=1;r(iRt' }) + $shortGuardMarker
 if ((Count-Str $text $shortGuardOld) -gt 0) {
     $text = $text.Replace($shortGuardOld, $officialShortGuard)
 }
@@ -426,7 +472,7 @@ if (-not $gate.ok) {
     Write-Host '    and every official fragment was verified to be present exactly once.' -ForegroundColor Yellow
 }
 [System.IO.File]::WriteAllBytes($cjsPath, $latin1.GetBytes($text))
-Write-Host ('[2/3] v11 additions reversed; file is back to the official ' + $(if ($isZ400) { '4.0.0' } else { '3.18.2' }) + ' title chain.')
+Write-Host ('[2/3] v11 additions reversed; file is back to the official ' + $(if ($isZ412) { '4.1.2' } elseif ($isZ400) { '4.0.0' } else { '3.18.2' }) + ' title chain.')
 
 if ($NoRestart) {
     Write-Host '[3/3] done (NoRestart: leave ZCode closed).'
