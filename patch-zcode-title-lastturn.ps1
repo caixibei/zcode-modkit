@@ -1,4 +1,4 @@
-# ZCode session title patch v12 (3.18.2 / 4.0.0 / 4.1.2) - task-type prefix + periodic re-title
+# ZCode session title patch v12 (3.18.2 / 4.0.0 / 4.1.2 / 4.2.0) - task-type prefix + periodic re-title
 # - Keeps the behavior users rely on (sidebar titles like "(排查)生产环境登录报错")
 #   on top of ZCode's own title generation (official since 3.14.3):
 #     official chain: iRt(maybeStartSessionTitleGeneration) -> t3n(seed entry)
@@ -36,8 +36,8 @@
 #   may change safely (same as v5-v7).
 # - Backup: zcode.cjs.title-backup (clean original of THIS machine) + .sha256
 #   sidecar; restore-zcode-title-lastturn.ps1 reverses everything in place.
-# - Supports ZCode 3.18.2, 4.0.0 and 4.1.2 (anchor sets below, selected at
-#   runtime from the file itself). Other versions are refused loudly.
+# - Supports ZCode 3.18.2, 4.0.0, 4.1.2 and 4.2.0 (anchor sets below, selected
+#   at runtime from the file itself). Other versions are refused loudly.
 # - Idempotent; node --check validates the result before writing.
 param(
     [switch]$NoRestart,   # toolbox mode: do not relaunch ZCode after patching
@@ -293,6 +293,37 @@ $refreshObaNew412 = $refreshObaNew.Replace('dr(e.traceContext)', 'lr(e.traceCont
 $officialM4aCatch412 = $officialM4aCatch.Replace('dr(t.traceContext)', 'lr(t.traceContext)')
 $v9M4aCatch412 = $v9M4aCatch.Replace('dr(t.traceContext)', 'lr(t.traceContext)')
 
+# ---- 4.2.0 signatures (ZCode 4.2.0.11320) ----
+# 4.2.0 keeps the 4.1.2 chain shape (second builder arg, simplified cleanup,
+# ${lang} interpolation) and only renames symbols; the prompt template is
+# byte-identical to 4.0.0 after substituting mdi=/gdi. 4.0.0/4.1.2 -> 4.2.0:
+#   woi->mdi  xoi->gdi  fpc->Lkc  hCe->SEe  mpc->Fkc  hpc->jkc  ypc->zkc
+#   Soi->fdi  JOt->JMt  Bzn->q7n  Coi->vdi  kpc->Hkc  xpc->Gkc  vri->dui
+#   trace helper dr/lr->ur
+# The cleanup body carries the same skeleton as 4.1.2 (only the parse helpers
+# jkc/zkc and the 100-char cap fdi differ), so the shared whole-function swap
+# keeps working. Detection uses the full prompt literal: every short name above
+# also occurs in unrelated minified code (Hkc=10 appears in a graphics class).
+$officialPrompt420 = $officialPrompt400.Replace('woi=`', 'mdi=`').Replace('${xoi}', '${gdi}')
+$officialS4aHead420 = 'function Fkc(e){let t=e.replace('
+$officialS4aTailNext420 = 'function jkc(e){'
+$officialB4a420 = 'function Lkc(e,t){return[{role:"system",content:t?mdi.replace(gdi,()=>`- Write the title in ${t}. Keep technical terms and code identifiers in their original form.`):mdi},{role:"user",content:SEe(e)}]}'
+$officialB4aCall420 = '_=Lkc(e,dui(this.messageHistory.borrowReadOnlyRuntimeEntries())),v=this.createEvent'
+$v9B4a420 = 'function Lkc(e,t,p){let i=(typeof p=="string"&&p)||(t?mdi.replace(gdi,()=>`- Write the title in ${t}. Keep technical terms and code identifiers in their original form.`):mdi);return[{role:"system",content:i},{role:"user",content:SEe(e)}]}'
+$v9B4aCall420 = '_=Lkc(e,dui(this.messageHistory.borrowReadOnlyRuntimeEntries()),t.prompt),v=this.createEvent'
+$officialOba420 = 'let n=t.title,o=await this.sessionStore?.updateSession({expectedTitleSources:vdi,id:this.sessionId,title:e.title,'
+$officialZkt420 = 'let c=await JMt.call(this,e,{causation:o.causation,modelContext:o.modelContext,messageID:t,querySource:q7n,traceContext:n})'
+$officialShortGuard420 = 'Hkc=10;r(Gkc'
+$shortGuardNew420 = 'Hkc=1;r(Gkc' + $shortGuardMarker
+# same-length renames only: Fkc(3) jkc(3) zkc(3) fdi(3), JMt/Bzn->q7n(3), dr->ur(2)
+$v9S4a420 = $v9S4a.Replace('function Ltc(', 'function Fkc(').Replace('Ftc', 'jkc').Replace('Utc', 'zkc').Replace('zYo', 'fdi')
+$v9Prompt420 = $v9Marker + 'mdi=`' + $v9PromptBody
+$overallDigestExpr420 = $overallDigestExpr.Replace('nRt', 'JMt').Replace('XBn', 'q7n')
+$v9Zkt420 = 'let c=await JMt.call(this,' + $overallDigestExpr420 + ',{causation:o.causation,modelContext:o.modelContext,messageID:t,querySource:q7n,traceContext:n})'
+$refreshObaNew420 = $refreshObaNew.Replace('dr(e.traceContext)', 'ur(e.traceContext)').Replace('expectedTitleSources:Vtc', 'expectedTitleSources:vdi')
+$officialM4aCatch420 = $officialM4aCatch.Replace('dr(t.traceContext)', 'ur(t.traceContext)')
+$v9M4aCatch420 = $v9M4aCatch.Replace('dr(t.traceContext)', 'ur(t.traceContext)')
+
 function Count-Str([string]$hay, [string]$s) {
     return ([regex]::Matches($hay, [regex]::Escape($s))).Count
 }
@@ -416,7 +447,7 @@ $cjsHash = Hash-Bytes $bytes
 $isV9       = ((Count-Str $text $v9Marker) -ge 2)
 $hasRefresh = ((Count-Str $text $refreshPrefix) -gt 0)
 
-# ---- select the anchor set for this build (3.18.2 / 4.0.0 / 4.1.2) ----
+# ---- select the anchor set for this build (3.18.2 / 4.0.0 / 4.1.2 / 4.2.0) ----
 # Both the clean form and the already-patched form must be recognised, because
 # this script also rebuilds an existing title patch of the same major build.
 # The chains differ in prompt constant, function names and one call site; the
@@ -424,9 +455,30 @@ $hasRefresh = ((Count-Str $text $refreshPrefix) -gt 0)
 # so steps 3a-3j stay version-agnostic after this block.
 # Detection always uses the FULL prompt literal: 4.1.2's short symbols collide
 # with unrelated minified code (see the 4.1.2 signature block above).
+$isZ420 = (((Count-Str $text $officialPrompt420) -eq 1) -or ((Count-Str $text $v9Prompt420) -eq 1))
 $isZ412 = (((Count-Str $text $officialPrompt412) -eq 1) -or ((Count-Str $text $v9Prompt412) -eq 1))
 $isZ400 = (((Count-Str $text $officialPrompt400) -eq 1) -or ((Count-Str $text $v9Prompt400) -eq 1))
-if ($isZ412) {
+if ($isZ420) {
+    $tag = '4.2.0'
+    $officialPrompt      = $officialPrompt420
+    $officialS4aHead     = $officialS4aHead420
+    $officialS4aTailNext = $officialS4aTailNext420
+    $officialB4a         = $officialB4a420
+    $officialB4aCall     = $officialB4aCall420
+    $officialOba         = $officialOba420
+    $officialZkt         = $officialZkt420
+    $officialShortGuard  = $officialShortGuard420
+    $v9Prompt            = $v9Prompt420
+    $v9S4a               = $v9S4a420
+    $v9B4a               = $v9B4a420
+    $v9B4aCall           = $v9B4aCall420
+    $v9Zkt               = $v9Zkt420
+    $refreshObaNew       = $refreshObaNew420
+    $officialM4aCatch    = $officialM4aCatch420
+    $v9M4aCatch          = $v9M4aCatch420
+    $shortGuardNew       = $shortGuardNew420
+    Write-Host '[1/4] build: ZCode 4.2.0 title chain (mdi/Lkc/Fkc/JMt anchors)'
+} elseif ($isZ412) {
     $tag = '4.1.2'
     $officialPrompt      = $officialPrompt412
     $officialS4aHead     = $officialS4aHead412
@@ -469,7 +521,7 @@ if ($isZ412) {
 } elseif (((Count-Str $text $officialPrompt) -eq 1) -or ((Count-Str $text $v9Prompt) -eq 1)) {
     Write-Host '[1/4] build: ZCode 3.18.2 title chain (Dtc/Ntc/Ltc/nRt anchors)'
 } else {
-    throw 'unsupported zcode.cjs: no title prompt anchor found for 3.18.2, 4.0.0 or 4.1.2. ZCode version changed? This title patch supports 3.18.2, 4.0.0 and 4.1.2 only. Refusing.'
+    throw 'unsupported zcode.cjs: no title prompt anchor found for 3.18.2, 4.0.0, 4.1.2 or 4.2.0. ZCode version changed? This title patch supports 3.18.2, 4.0.0, 4.1.2 and 4.2.0 only. Refusing.'
 }
 $isClean    = ((Count-Str $text $officialPrompt) -eq 1 -and (Count-Str $text $officialS4aHead) -eq 1 -and (Count-Str $text $officialB4a) -eq 1)
 
