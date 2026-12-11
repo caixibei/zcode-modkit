@@ -20,7 +20,7 @@
 ![GitHub code size](https://img.shields.io/github/languages/code-size/caixibei/zcode-modkit)
 ![GitHub file count](https://img.shields.io/github/directory-file-count/caixibei/zcode-modkit)
 
-ZCode 桌面客户端补丁工具包，包含十个独立补丁与一个统一工具箱入口。**当前适配 ZCode 4.2.0**（同时保留 4.1.2 / 4.0.0 / 3.18.2 支持；4.1.2 的脚本快照见 GitHub Release `zcode-4.1.2`，3.18.2 快照见 `zcode-3.18.2`）：
+ZCode 桌面客户端补丁工具包，包含十一个工具箱补丁与一个统一工具箱入口。**当前适配 ZCode 4.2.0**（同时保留 4.1.2 / 4.0.0 / 3.18.2 支持；4.1.2 的脚本快照见 GitHub Release `zcode-4.1.2`，3.18.2 快照见 `zcode-3.18.2`）：
 
 1. **UI 字体美化补丁**（`patch-zcode-font`）——替换界面字体栈
 2. **会话标题自动生成修复补丁**（`patch-zcode-title-lastturn`，v12）——在官方标题生成（3.14.3 起内置 `generateTitleCandidate`）之上保留本项目的标题规则：标题统一为 `（类型）任务总结`（18 类开发任务前缀：修复/新增/设计/排查/分析/重构/优化/配置/迁移/文档/审查/联调/测试/部署/安全/数据/调研/其他，全角括号后不加空格），标题输入改为全体用户消息的两阶段摘要，并内置每 N 个成功轮次持续重提炼（默认 3）。**v12 同时支持 ZCode 3.18.2、4.0.0、4.1.2 与 4.2.0**，按运行文件自动选择锚点组
@@ -32,8 +32,11 @@ ZCode 桌面客户端补丁工具包，包含十个独立补丁与一个统一�
 8. **开机动画补丁**（`patch-zcode-boot-animation`）——每次启动 ZCode 播放一段铺满窗口的片头视频，点任意处或按 Esc 跳过，播完自动淡出；片源放 `boot-animation/` 目录（参考 dsh-boot-animation 的播放规则实现，详见第八章）
 9. **输入框水印文字补丁**（`patch-zcode-draft-logo`）——把新建任务页那个大 Z 水印换成自定义文字水印（默认 `DeepSeek Harness`），纯 CSS 覆盖，不动 JS，详见第九章
 10. **应用图标补丁**（`patch-zcode-icon`）——把托盘 / 任务栏 / 「关于」/ 侧边栏 logo / 开始菜单图标一起换成自定义图标（内置蓝色、黑色两套，运行时可选），不修改 `ZCode.exe`、不破坏签名，详见第十章
+11. **渲染增强补丁**（`patch-zcode-render` / `restore-zcode-render`，工具箱 `[11]` / `[12]`）——向主进程注入三个 Chromium 开关：`--disable-lcd-text`（关闭次像素 LCD 抗锯齿，即灰度抗锯齿）、`--enable-gpu-rasterization` 与 `--ignore-gpu-blocklist`（GPU 光栅化）。详见第十一章。
 
-**统一工具箱**（`zcode-toolbox.bat`）：把 10 个补丁 + 10 个还原做成一张任务清单，支持一次输入多个任务编号（如 `1 3` 或 `1,3,4`）按序执行；ZCode 退出检查只做一次，全部完成后统一重启一次。六个 asar 补丁（字体 / 壁纸 / 挡位壁纸 / 禁更新 / 开机动画 / 水印文字）全部基于**当前 asar 原位操作**，打/还原/换图/换字互不影响（详见「互不影响保证」）；两个 `zcode.cjs` 补丁（标题 v11+refresh / 用量保留）同样基于**当前文件原位操作**，互不覆盖；时区补丁不改动 ZCode 程序文件，只调整用户环境变量（见「五、定时任务时区修复补丁」）；图标补丁只改 `resources` 下的两个图片文件与 `.lnk` 的图标指向，与 asar 完全无关（见第十章）。
+> 编号调整：加入渲染增强后任务表扩为「补丁 1–11、还原 12–22」，两段仍连续；原还原段（字体…图标）整体后移一位，`[12]→[14]`、`[13]→[15]` … `[20]→[22]`。
+
+**统一工具箱**（`zcode-toolbox.bat`）：把 11 个补丁 + 11 个还原做成一张任务清单，支持一次输入多个任务编号（如 `1 3` 或 `1,3,4`）按序执行；ZCode 退出检查只做一次，全部完成后统一重启一次。七个 asar 补丁（字体 / 壁纸 / 挡位壁纸 / 禁更新 / 开机动画 / 水印文字 / 渲染增强）全部基于**当前 asar 原位操作**，打/还原/换图/换字互不影响（详见「互不影响保证」）；两个 `zcode.cjs` 补丁（标题 v11+refresh / 用量保留）同样基于**当前文件原位操作**，互不覆盖；时区补丁不改动 ZCode 程序文件，只调整用户环境变量（见「五、定时任务时区修复补丁」）；图标补丁只改 `resources` 下的两个图片文件与 `.lnk` 的图标指向，与 asar 完全无关（见第十章）。
 
 ---
 
@@ -42,8 +45,8 @@ ZCode 桌面客户端补丁工具包，包含十个独立补丁与一个统一�
 1. 完全退出 ZCode（托盘图标右键 → Quit）
 2. 双击 `zcode-toolbox.bat`
 3. 在菜单里输入任务编号（可多选，空格或逗号分隔）：
-   - `[1]` 字体补丁 `[2]` 标题修复+持续重提炼 `[3]` 壁纸补丁 `[4]` 禁用更新检查 `[5]` 时区修复 `[6]` 用量历史保留 `[7]` 挡位壁纸 `[8]` 开机动画 `[9]` 水印文字 `[10]` 应用图标
-   - `[11]` 还原字体 `[12]` 还原标题+持续重提炼 `[13]` 还原壁纸 `[14]` 恢复更新检查 `[15]` 还原时区 `[16]` 还原用量清理 `[17]` 还原挡位壁纸 `[18]` 还原开机动画 `[19]` 还原水印 `[20]` 还原应用图标
+   - `[1]` 字体补丁 `[2]` 标题修复+持续重提炼 `[3]` 壁纸补丁 `[4]` 禁用更新检查 `[5]` 时区修复 `[6]` 用量历史保留 `[7]` 挡位壁纸 `[8]` 开机动画 `[9]` 水印文字 `[10]` 应用图标 `[11]` 渲染增强
+   - `[12]` 还原渲染增强 `[13]` 还原字体 `[14]` 还原标题+持续重提炼 `[15]` 还原壁纸 `[16]` 恢复更新检查 `[17]` 还原时区 `[18]` 还原用量清理 `[19]` 还原挡位壁纸 `[20]` 还原开机动画 `[21]` 还原水印 `[22]` 还原应用图标
 4. 确认后按序执行；某任务失败立即停止后续任务（已完成的任务保持其状态），修好后再跑一次即可
 5. 全部成功后自动重启一次 ZCode
 
@@ -51,10 +54,10 @@ ZCode 桌面客户端补丁工具包，包含十个独立补丁与一个统一�
 
 **安装路径只解析一次**：工具箱在列出菜单前先定位一次 `resources` 目录（运行中进程 → 卸载注册表 → 常见安装路径），把结果放进环境变量 `ZCODE_RESOURCES_DIR`（同时给出 `ZCODE_INSTALL_DIR`）传给每个子脚本；子脚本的 `Find-ZCodeDir` 优先读取它，因此多选任务时**只在工具箱里问一次**，不会每个脚本各问一遍。单独双击 `.bat` 时该变量不存在，仍按原来的自动探测 + 手动输入的流程。顺带修复：`patch-zcode-font.ps1` / `restore-zcode-font.ps1` 的「运行中进程」分支此前返回的是安装根目录（少一层 `resources`），ZCode 正在运行时会拿到错误路径，现已改为返回 `resources` 目录。
 
-任务编号清单（1–10 为打补丁，11–20 为对应还原，编号连续）：
+任务编号清单（1–11 为打补丁，12–22 为对应还原，编号连续）：
 
-- 打补丁：`[1]` 字体 `[2]` 标题修复+持续重提炼 `[3]` 壁纸 `[4]` 禁用更新检查 `[5]` 时区修复 `[6]` 用量历史保留 `[7]` 挡位壁纸 `[8]` 开机动画 `[9]` 水印文字 `[10]` 应用图标
-- 还原：`[11]` 字体 `[12]` 标题+持续重提炼 `[13]` 壁纸 `[14]` 更新检查 `[15]` 时区 `[16]` 用量清理 `[17]` 挡位壁纸 `[18]` 开机动画 `[19]` 水印 `[20]` 应用图标
+- 打补丁：`[1]` 字体 `[2]` 标题修复+持续重提炼 `[3]` 壁纸 `[4]` 禁用更新检查 `[5]` 时区修复 `[6]` 用量历史保留 `[7]` 挡位壁纸 `[8]` 开机动画 `[9]` 水印文字 `[10]` 应用图标 `[11]` 渲染增强
+- 还原：`[12]` 渲染增强 `[13]` 字体 `[14]` 标题+持续重提炼 `[15]` 壁纸 `[16]` 更新检查 `[17]` 时区 `[18]` 用量清理 `[19]` 挡位壁纸 `[20]` 开机动画 `[21]` 水印 `[22]` 应用图标
 
 ### 互不影响保证
 
@@ -226,8 +229,8 @@ ZCode 版本升级会覆盖 `resources\glm\zcode.cjs`，标题补丁随之失效
 使用方式：
 
 - 打补丁：`patch-zcode-title-lastturn.bat`，或工具箱 `[2]`；支持从“干净文件”“旧标题补丁已打”“v4/v4-refresh/v5/v6 已打”状态升级；
-- 还原：`restore-zcode-title-lastturn.bat`，或工具箱 `[12]`；优先原位反替换，会连同内置 refresh 一起还原，并保留用量历史等其他补丁；当前不提供“只关闭 refresh”的独立入口，需要改 N 时先完整还原再重打。
-- 工具箱 `[2]/[12]` 调用的是 v7 脚本（文件名保留 `lastturn`），旧的 `patch-zcode-title.bat` 仅作为兼容入口保留。
+- 还原：`restore-zcode-title-lastturn.bat`，或工具箱 `[14]`；优先原位反替换，会连同内置 refresh 一起还原，并保留用量历史等其他补丁；当前不提供“只关闭 refresh”的独立入口，需要改 N 时先完整还原再重打。
+- 工具箱 `[2]/[14]` 调用的是 v7 脚本（文件名保留 `lastturn`），旧的 `patch-zcode-title.bat` 仅作为兼容入口保留。
 
 注意：v7 默认每 5 个成功轮次持续重提炼；可用 `-RefreshTurns 1` 改为每轮。当前签名仅适配 ZCode 3.14.1，其他版本会被拒绝。
 
@@ -241,7 +244,7 @@ v6 在 v5 两阶段摘要基础上修正标题格式与脏数据问题：
 - 修正总体摘要阶段 `String(sm)` 可能得到 `[object Object]` 的隐患；
 - 失败/取消仍按 v5 逻辑重试，`titleSource=custom` 永不覆盖。
 
-使用方式：`patch-zcode-title-lastturn.bat`（工具箱 `[2]`）。默认 `RefreshTurns=5`，可运行 `patch-zcode-title-lastturn.bat -RefreshTurns 1` 改为每轮重提炼；v5/v6 旧文件重跑脚本会自动升级到 v7+refresh，还原用 `restore-zcode-title-lastturn.bat`（工具箱 `[12]`）。示例：`（排查）生产环境页面登录报错`、`（新增）Excel导入与部门汇总`、`（设计）订单详情页双布局交互方案`。
+使用方式：`patch-zcode-title-lastturn.bat`（工具箱 `[2]`）。默认 `RefreshTurns=5`，可运行 `patch-zcode-title-lastturn.bat -RefreshTurns 1` 改为每轮重提炼；v5/v6 旧文件重跑脚本会自动升级到 v7+refresh，还原用 `restore-zcode-title-lastturn.bat`（工具箱 `[14]`）。示例：`（排查）生产环境页面登录报错`、`（新增）Excel导入与部门汇总`、`（设计）订单详情页双布局交互方案`。
 
 ### v7：任务类型前缀与正文之间不再插空格（3.14.1）
 
@@ -256,7 +259,7 @@ v7 只改清洗链里的前缀拼接：
 
 示例：`（修复）样品处理邮件通知模板错误与漏发人员`、`（排查）已完成的委托单未同步至结果发放中`。
 
-使用方式：已打过 v6 的文件重跑 `patch-zcode-title-lastturn.bat`（工具箱 `[2]`）即可原地升级到 v7，不需要先还原；还原仍用 `restore-zcode-title-lastturn.bat`（工具箱 `[12]`）。
+使用方式：已打过 v6 的文件重跑 `patch-zcode-title-lastturn.bat`（工具箱 `[2]`）即可原地升级到 v7，不需要先还原；还原仍用 `restore-zcode-title-lastturn.bat`（工具箱 `[14]`）。
 
 ### v12：适配 ZCode 4.0.0 / 4.1.2 / 4.2.0 官方标题链路（当前版本）
 
@@ -371,7 +374,7 @@ ZCode 3.14.3 起官方恢复了标题自动生成（`generateTitleCandidate` 独
 使用方式：
 
 - 打补丁：直接运行 `patch-zcode-title-lastturn.bat -RefreshTurns 5`，或工具箱 `[2]`；
-- 还原：`restore-zcode-title-lastturn.bat`，或工具箱 `[12]`，会连同 refresh 一起还原；
+- 还原：`restore-zcode-title-lastturn.bat`，或工具箱 `[14]`，会连同 refresh 一起还原；
 - 修改 N：先运行 `restore-zcode-title-lastturn.bat` 完整还原，再用新的 `-RefreshTurns` 重新打；脚本运行中不会直接改已有 refresh 的 N。
 
 注意：这是“每 N 轮重提炼”，不是语义级话题变化检测；如果希望“话题真正变化时才改标题”，需要额外的语义比较或模型判断，当前变体不包含。当前签名仅适配 ZCode 3.14.1。
@@ -396,7 +399,7 @@ ZCode 3.14.3 起官方恢复了标题自动生成（`generateTitleCandidate` 独
 **还原**
 
 1. 完全退出 ZCode
-2. 双击 `restore-zcode-wallpaper.bat`（或工具箱选 `[13]`）：优先从当前 asar 原位剥除壁纸块（字体/更新补丁保留）；当前 asar 无可识别壁纸块时才回退备份 verbatim 还原
+2. 双击 `restore-zcode-wallpaper.bat`（或工具箱选 `[15]`）：优先从当前 asar 原位剥除壁纸块（字体/更新补丁保留）；当前 asar 无可识别壁纸块时才回退备份 verbatim 还原
 
 **工作原理与安全机制**
 
@@ -467,7 +470,7 @@ ZCode 桌面端启动时会检查更新并每小时轮询一次，检测到新�
 
 ### 还原
 
-双击 `restore-zcode-timezone.bat`（或工具箱选 `[15]`）：按还原点恢复用户级 `TZ` 的旧值（原本未设置则删除该变量），系统级 `TZ=UTC` 重新生效。还原后重启 ZCode。
+双击 `restore-zcode-timezone.bat`（或工具箱选 `[17]`）：按还原点恢复用户级 `TZ` 的旧值（原本未设置则删除该变量），系统级 `TZ=UTC` 重新生效。还原后重启 ZCode。
 
 ---
 
@@ -504,7 +507,7 @@ mos=30,hos=mos*24*60*60*1e3   →   mos=30,hos=9e15/*xxxxxxxx*/
 
 ### 还原
 
-双击 `restore-zcode-usage.bat`（或工具箱选 `[16]`）：优先在当前文件上原位反替换（保留同文件的其他补丁，如标题修复），必要时回退到干净备份整文件还原。还原后重启 ZCode，30 天滚动清理恢复。
+双击 `restore-zcode-usage.bat`（或工具箱选 `[18]`）：优先在当前文件上原位反替换（保留同文件的其他补丁，如标题修复），必要时回退到干净备份整文件还原。还原后重启 ZCode，30 天滚动清理恢复。
 
 ---
 
@@ -536,7 +539,7 @@ mos=30,hos=mos*24*60*60*1e3   →   mos=30,hos=9e15/*xxxxxxxx*/
 **还原**
 
 1. 完全退出 ZCode
-2. 双击 `restore-zcode-wallpaper-gear.bat`（或工具箱选 `[17]`）：从当前 asar 原位剥除挡位壁纸块，字体 / 静态壁纸 / 禁更新等其它补丁全部保留
+2. 双击 `restore-zcode-wallpaper-gear.bat`（或工具箱选 `[19]`）：从当前 asar 原位剥除挡位壁纸块，字体 / 静态壁纸 / 禁更新等其它补丁全部保留
 
 **工作原理与安全机制**
 
@@ -579,7 +582,7 @@ mos=30,hos=mos*24*60*60*1e3   →   mos=30,hos=9e15/*xxxxxxxx*/
 **还原**
 
 1. 完全退出 ZCode
-2. 双击 `restore-zcode-boot-animation.bat`（或工具箱选 `[18]`）：从当前 asar 原位剥除动画块，字体 / 壁纸 / 挡位壁纸 / 禁更新等其它补丁全部保留
+2. 双击 `restore-zcode-boot-animation.bat`（或工具箱选 `[20]`）：从当前 asar 原位剥除动画块，字体 / 壁纸 / 挡位壁纸 / 禁更新等其它补丁全部保留
 
 **工作原理与安全机制**
 
@@ -633,11 +636,11 @@ mos=30,hos=mos*24*60*60*1e3   →   mos=30,hos=9e15/*xxxxxxxx*/
 powershell -NoProfile -ExecutionPolicy Bypass -File patch-zcode-draft-logo.ps1 -Text "your text" -Opacity 20
 ```
 
-**还原**：`restore-zcode-draft-logo.bat`（或工具箱 `[19]`）——优先在当前 asar 上剥除自己的块（壁纸 / 字体 / 开机动画全部保留）；只有两个标记被破坏时才回退到 `app.asar.draftlogo-css-backup.bin`，届时会提示「该还原点不含之后新增的 CSS 块」并要求确认。
+**还原**：`restore-zcode-draft-logo.bat`（或工具箱 `[21]`）——优先在当前 asar 上剥除自己的块（壁纸 / 字体 / 开机动画全部保留）；只有两个标记被破坏时才回退到 `app.asar.draftlogo-css-backup.bin`，届时会提示「该还原点不含之后新增的 CSS 块」并要求确认。
 
 **安全机制**：与壁纸补丁同一套 asar 重建器——只改一份 CSS，其余 27000+ 文件逐字节复制；写盘前用 `package.json` 与 `out/main/index.js` 两个哨兵文件逐字节比对，任何错位立即中止且原 asar 不动；重跑时只剥自己的块，不会重复叠加。
 
-> 升级注意：ZCode 升级会覆盖 `app.asar`，补丁随之失效，重跑一次即可（脚本按 `styles-*.css` 通配定位，不写死文件名哈希）。若新版本改了水印节点的 DOM 结构，`::after` 的选择器可能匹配不到，表现为「Z 没了但文字也没出来」——此时用 `[19]` 还原，等工具包适配。
+> 升级注意：ZCode 升级会覆盖 `app.asar`，补丁随之失效，重跑一次即可（脚本按 `styles-*.css` 通配定位，不写死文件名哈希）。若新版本改了水印节点的 DOM 结构，`::after` 的选择器可能匹配不到，表现为「Z 没了但文字也没出来」——此时用 `[21]` 还原，等工具包适配。
 
 ---
 
@@ -670,7 +673,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File patch-zcode-draft-logo.ps1 -
 - `app-icon-backup\`：**仅当** `resources` 下的现有图标不是「本次要装的那一个」时才备份，含 `tray_icon.ico` / `icon_windows.png` / `icon.png`；如果该文件本来就是自定义图标（例如手动换过），不备份，还原时直接用上面的出厂基线重建，避免「还原成本还自定义图标」；
 - `zcode-icon-state.json`：记录每个被改过的 `.lnk` 的原始 `IconLocation`。
 
-**还原**：`restore-zcode-icon.bat`（或工具箱 `[20]`）——默认还原到**打补丁前**的状态：托盘、窗口、关于三处图标从 `app-icon-backup\` 恢复，没有备份则从出厂基线重建（托盘按 9 档多尺寸，两张 PNG 按基线可用尺寸）；侧边栏 logo 通过剥除 `ZCODE-APPICON-*` 块还原（水印 / 壁纸 / 字体块原样保留）；快捷方式只有当 `IconLocation` 仍是本补丁写入的值时才回滚（手动改过的不动）。加 `-Factory` 可忽略备份、强制从出厂基线重建（想把 ZCode 原始 Z 图标拿回来时用）。
+**还原**：`restore-zcode-icon.bat`（或工具箱 `[22]`）——默认还原到**打补丁前**的状态：托盘、窗口、关于三处图标从 `app-icon-backup\` 恢复，没有备份则从出厂基线重建（托盘按 9 档多尺寸，两张 PNG 按基线可用尺寸）；侧边栏 logo 通过剥除 `ZCODE-APPICON-*` 块还原（水印 / 壁纸 / 字体块原样保留）；快捷方式只有当 `IconLocation` 仍是本补丁写入的值时才回滚（手动改过的不动）。加 `-Factory` 可忽略备份、强制从出厂基线重建（想把 ZCode 原始 Z 图标拿回来时用）。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File restore-zcode-icon.ps1 -Factory
@@ -679,6 +682,26 @@ powershell -NoProfile -ExecutionPolicy Bypass -File restore-zcode-icon.ps1 -Fact
 **共存与冲突**：侧边栏 logo 与第 9 章水印、壁纸、字体补丁共用同一份 `styles-*.css`，靠各自的 `ZCODE-APPICON-*` / `ZCODE-DRAFTLOGO-*` / `ZCODE-WALLPAPER-*` 标记隔离；已实测「先打水印 → 打图标（含侧边栏）→ 还原图标」后，水印块与壁纸块仍各为 1 个。
 
 > 升级注意：ZCode 升级会重装 `resources` 下的图标文件**并覆盖 `app.asar`**，五处图标全部回退，重跑本补丁即可。`C:\ProgramData` 下的开始菜单快捷方式在没有管理员权限时可能写不进去，脚本会提示 `[warn] shortcut not updated` 并继续完成其余部分。
+
+---
+
+## 十一、渲染增强补丁（灰度抗锯齿 + GPU 光栅化）
+
+ZCode 的界面抗锯齿由 Windows + Chromium 决定，CSS 层的 `-webkit-font-smoothing: antialiased` 在 Windows 上不生效（ZCode 自身也只把它挂在 `:root.platform-mac-desktop` 上供 macOS 使用）。本补丁改走 Chromium 启动开关，注入到 `app.asar` 的主进程 bundle `out/main/index.js`，位置紧跟官方已有的 `appendSwitch("remote-debugging-port","9229")`（`whenReady` 之前）：
+
+| 开关 | 作用 |
+| --- | --- |
+| `--disable-lcd-text` | 关闭次像素（ClearType）抗锯齿，改为灰度抗锯齿；文字彩边消失、观感更均匀，高分屏上会略细 |
+| `--enable-gpu-rasterization` | 页面内容用 GPU 光栅化 |
+| `--ignore-gpu-blocklist` | 驱动在黑名单时仍启用 GPU 路径 |
+
+主进程接收者（混淆后的 app 别名，4.2.0 为 `Q`）由正则从锚点里捕获，下一版即使只改名也能套用；锚点本身要求唯一（当前 1 处）。asar 采用整包重打包（与开机动画补丁同一套逻辑），只替换 `out/main/index.js`，其余文件逐字节原样复制，重建后先做哨兵比对再覆盖原文件。
+
+用法：完全退出 ZCode → 双击 `patch-zcode-render.bat`（或工具箱 `[11]`）→ 自动重启；还原用 `restore-zcode-render.bat`（或工具箱 `[12]`）。标记 `/*ZCODE-RENDER*/` 保证幂等与精确反向，与字体 / 壁纸 / 开机动画等其它 asar 补丁可任意顺序叠加。
+
+验证状态（本机 4.2.0.11320 实测，2026-12-11）：在 `app.asar` 副本上打补丁后 `node --check` 通过、标记与三个开关各 1 处；重复执行输出「already present」；还原后与官方 asar 逐文件比对 **31,945 个文件 / 397,499,047 字节全部一致（差异 0）**，条目数 31,962 不变。
+
+注意：灰度抗锯齿是全局观感变化（2K/4K 上字形更细软）；GPU 光栅化会略增显存与功耗。若觉得字变虚，直接跑还原脚本即可。
 
 ---
 
@@ -740,6 +763,8 @@ CSS 按**字体族名**精确匹配，系统里需安装同名族名的字体文
 | `restore-zcode-draft-logo.bat` / `restore-zcode-draft-logo.ps1` | 水印文字还原入口（优先原位剥块，其它 CSS 补丁保留） |
 | `patch-zcode-icon.bat` / `patch-zcode-icon.ps1` | 应用图标补丁入口（托盘 + 窗口/任务栏 + 关于 + 快捷方式，不改 exe） |
 | `restore-zcode-icon.bat` / `restore-zcode-icon.ps1` | 应用图标还原入口（默认回滚到打补丁前；`-Factory` 强制还原出厂外观） |
+| `patch-zcode-render.bat` / `patch-zcode-render.ps1` | 渲染增强补丁入口（主进程注入 `--disable-lcd-text` / `--enable-gpu-rasterization` / `--ignore-gpu-blocklist`；工具箱 `[11]`） |
+| `restore-zcode-render.bat` / `restore-zcode-render.ps1` | 渲染增强还原入口（按 `/*ZCODE-RENDER*/` 标记原位剥除，其它 asar 补丁保留；工具箱 `[12]`） |
 | `icon/app-icon.png` | 图标补丁的默认源（540×540 透明 PNG，蓝色鲸鱼）；换成自己的图后重跑即可 |
 | `icon/app-icon.ico` | 同款的 9 帧 ico（默认源缺失时的回退，也可用于其它需要 ico 的场景） |
 | `icon/app-icon-alt-black.png` / `.ico` | 黑色鲸鱼备选稿（540 PNG + 256 ico）；用 `-IconPath "icon\app-icon-alt-black.png"` 切换 |
@@ -783,10 +808,11 @@ CSS 按**字体族名**精确匹配，系统里需安装同名族名的字体文
 - **提示 title fix already present / 上游已修复**：ZCode 3.14.3 起官方已修复标题自动生成。v12 补丁（3.18.2 / 4.0.0 / 4.1.2 / 4.2.0）基于官方新链路改造，不再依赖此提示；`patch-zcode-title.ps1`（3.12.3/3.14.1 签名表）在 3.18.2、4.0.0、4.1.2 与 4.2.0 上会直接提示「不适用」并退出，不会写文件。3.14.1 的旧版补丁保留在 GitHub Release `zcode-3.14.1`。
 - **升级到 4.0.0 / 4.1.2 / 4.2.0 后标题补丁输出 `unsupported zcode.cjs`**：说明运行文件既不是干净的 3.18.2/4.0.0/4.1.2/4.2.0 标题链，也不是本工具已知的补丁形态（例如官方再次重构）。4.x 的函数名可从 bundle 自带的调试标注反查（`r(<fn>,"maybeStartSessionTitleGeneration")` 等），更新两个标题脚本里的锚点常量即可；在此之前脚本会拒绝写入，不会破坏文件。**4.x 的短符号名与包内无关压缩代码重名，版本判定必须用完整提示词字面量**（4.1.2 为 `msi=\`Generate a concise title`，4.2.0 为 `mdi=\`Generate a concise title`），详见「v12」章节。
 - **还原用量补丁时提示 unknown state**：目标文件的补丁片段与脚本签名不匹配（通常是 ZCode 版本更新），脚本拒绝盲写。确认后可删除目标目录中的 `zcode.cjs.usage-backup` 让脚本重建基线，或等工具包适配新版本。
-- **升级后主页大 Z 又出现了**：升级覆盖了 `app.asar`，水印 CSS 块随新版丢失——重跑 `patch-zcode-draft-logo.bat`（工具箱 `[9]`）即可；若新版改了水印 DOM，表现为 Z 消失但文字也不出现，先用 `[19]` 还原再等适配。
+- **升级后主页大 Z 又出现了**：升级覆盖了 `app.asar`，水印 CSS 块随新版丢失——重跑 `patch-zcode-draft-logo.bat`（工具箱 `[9]`）即可；若新版改了水印 DOM，表现为 Z 消失但文字也不出现，先用 `[21]` 还原再等适配。
 - **托盘图标没变 / 开始菜单还是旧图标**：托盘与窗口图标读的是 `resources` 下的文件，必须完全退出 ZCode 再启动；开始菜单图标来自 `.lnk`，若 `C:\ProgramData` 下那条写入失败（脚本提示 `[warn] shortcut not updated`），用管理员身份跑一次 `patch-zcode-icon.bat`，或右键快捷方式「属性 → 更改图标」手动指向 `resources\tray_icon.ico`。
 - **换了图标颜色但桌面/开始菜单还是旧颜色**：资源管理器按**路径**缓存图标，同一个 `tray_icon.ico` 换内容它会继续显示旧位图。本补丁现在把快捷方式指向 `resources\zcode-icon-<内容哈希>.ico`（每次换色文件名都变，旧文件自动清理），因此换色必定刷新；若仍不刷新，退出 ZCode 后运行 `powershell -File patch-zcode-icon.ps1 -RestartExplorer`（会重启 explorer.exe，已打开的文件夹窗口会关闭），或注销/重启一次。
-- **想换回 ZCode 原图标**：运行 `restore-zcode-icon.bat`（工具箱 `[20]`）；若 `app-icon-backup\` 不存在，脚本会用 `icon\app-icon-original.ico`（出厂基线）重建。
+- **想换回 ZCode 原图标**：运行 `restore-zcode-icon.bat`（工具箱 `[22]`）；若 `app-icon-backup\` 不存在，脚本会用 `icon\app-icon-original.ico`（出厂基线）重建。
+- **在 CSS 里加 `-webkit-font-smoothing: antialiased` 没有效果**：该属性只在 macOS/WebKit 生效，Windows 版 Chromium 走 DirectWrite 会直接忽略；ZCode 自己也只把它挂在 `:root.platform-mac-desktop` 上。要灰度抗锯齿请用 `patch-zcode-render.bat`（主进程 `--disable-lcd-text` 开关 + GPU 光栅化），还原用 `restore-zcode-render.bat`。
 - **新机上标题补丁报 `node.exe : …临时文件….cjs:2` 加 `NativeCommandError`、脚本中断**：这是补丁写入前的语法检查（`node --check`）被终止。先确认本机 Node 能否解析这份 bundle：执行 `node --version`（3.18.2 的 `zcode.cjs` 需要较新的 Node，本工具包在 v22 上验证通过）。脚本已做**自校准**：若 Node 连**未打补丁**的原始 `zcode.cjs` 都解析不了，判定为环境侧不兼容，打印 `skipping the syntax gate` 后继续打补丁，不再中断；只有「原始文件能解析、补丁产物不能解析」时才拒绝写入并打印完整语法错误。想彻底避免，安装较新的 Node.js（v20+）并确保其在 `PATH` 上。
 
 ## Star History
