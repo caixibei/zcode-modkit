@@ -1,6 +1,6 @@
 # ZCode session title patch v13 (3.18.2 / 4.0.0 / 4.1.2 / 4.2.0) - timestamp prefix + periodic re-title
 # - Keeps the behavior users rely on (sidebar titles like
-#   "202612181702_<intent summary>") on top of ZCode's own title generation
+#   "20261218_<intent summary>") on top of ZCode's own title generation
 #   (official since 3.14.3):
 #     official chain: iRt(maybeStartSessionTitleGeneration) -> t3n(seed entry)
 #       -> Gtc(shouldAttemptSessionTitleGeneration) -> Ktc(generateAndPersistSessionTitle)
@@ -20,7 +20,7 @@
 #      characters, and no prefix / timestamp in the model output.
 #   2. Ltc cleanup        -> v13 stamp normalizer: strip any leading date or
 #      bracket prefix the model still emits, then prepend a LOCAL-time
-#      YYYYMMDDHHMM stamp ("202612181702_") taken at title-generation time and
+#      YYYYMMDD stamp ("20261218_") taken at title-generation time and
 #      cap the intent text at 20 CJK characters.
 #   3. Ntc + its call site-> accept a second arg and use it as the system prompt
 #      when present (two-stage overall-session summary path).
@@ -97,6 +97,7 @@ $officialPrompt = $officialPrompt.TrimEnd("`r","`n").Replace("`r`n", "`n")
 # the model (a hallucinated time would misdate the session).
 $v9Marker = '/*ZCODE-TITLE-V11*/'
 $stampMarker = '/*ZCODE-TITLE-STAMP*/'
+$date8Marker = '/*ZCODE-TITLE-DATE8*/'
 $v9PromptBody = @'
 \u4F60\u662F\u4F1A\u8BDD\u6807\u9898\u751F\u6210\u5668\uFF0C\u4E0D\u662F\u5BF9\u8BDD\u52A9\u624B\u3002\u8BF7\u6839\u636E\u7ED9\u5B9A\u7684\u7528\u6237\u8BF7\u6C42\u7D20\u6750\uFF0C\u63D0\u70BC\u7528\u6237\u5728\u672C\u4F1A\u8BDD\u4E2D\u771F\u6B63\u8981\u505A\u6210\u7684\u4E8B\u3002
 
@@ -147,13 +148,13 @@ function Get-OfficialS4a([string]$js) {
 }
 
 # v13 cleanup: strip any date / bracket prefix the model still emits, then glue
-# a LOCAL-time YYYYMMDDHHMM stamp ("202612181702_") in front of the intent text
+# a LOCAL-time YYYYMMDD stamp ("20261218_") in front of the intent text
 # and cap that text at 20 code points (stamp not counted). The stamp is stamped
 # here rather than by the model so it always equals the real local clock at
 # title-generation time. Fixes 3.18.2 (Ftc/Utc) / 4.x only differs by the
 # equal-length renames applied further below.
 $v9S4a = @'
-function Ltc(e){/*ZCODE-TITLE-V11*//*ZCODE-TITLE-STAMP*/let t=e.replace(/ thinking[\s\S]*?<\/think>/gi,"").trim(),o=Ftc(t)??Utc(t);if(!o)return null;let s=o.replace(/^#+\s*/,"").replace(/^(\u4E3B\u4EBA|\u52A9\u624B|assistant|user)[\s,\uFF0C:\uFF1A\u3001]+/i,"").replace(/^\d{4}-\d{1,2}-\d{1,2}[ T]\d{1,2}:\d{2}(?::\d{2})?[_\-]?\s*/,"").replace(/^\d{12}(?::\d{2})?[_\-]\s*/,"").replace(/^\d{8}[_\-]\s*/,"").replace(/^\uFF08[^\uFF09]{1,10}\uFF09\s*/,"").replace(/^[\s"'`\u201C\u201D\u2018\u2019]+|[\s"'`\u201C\u201D\u2018\u2019]+$/g,"").replace(/[.\u3002!\uFF01?\uFF1F:\uFF1A,\uFF0C;\uFF1B]+$/g,"").replace(/\s+/g," ").trim();if(!/[A-Za-z0-9\u3400-\u9FFF]/.test(s))return null;let d=new Date(),p=""+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0"),c=[...s];return p+"_"+(c.length>20?c.slice(0,17).join("").trim()+"...":s)}
+function Ltc(e){/*ZCODE-TITLE-V11*//*ZCODE-TITLE-STAMP*//*ZCODE-TITLE-DATE8*/let t=e.replace(/ thinking[\s\S]*?<\/think>/gi,"").trim(),o=Ftc(t)??Utc(t);if(!o)return null;let s=o.replace(/^#+\s*/,"").replace(/^(\u4E3B\u4EBA|\u52A9\u624B|assistant|user)[\s,\uFF0C:\uFF1A\u3001]+/i,"").replace(/^\d{4}-\d{1,2}-\d{1,2}[ T]\d{1,2}:\d{2}(?::\d{2})?[_\-]?\s*/,"").replace(/^\d{12}(?::\d{2})?[_\-]\s*/,"").replace(/^\d{8}[_\-]\s*/,"").replace(/^\uFF08[^\uFF09]{1,10}\uFF09\s*/,"").replace(/^[\s"'`\u201C\u201D\u2018\u2019]+|[\s"'`\u201C\u201D\u2018\u2019]+$/g,"").replace(/[.\u3002!\uFF01?\uFF1F:\uFF1A,\uFF0C;\uFF1B]+$/g,"").replace(/\s+/g," ").trim();if(!/[A-Za-z0-9\u3400-\u9FFF]/.test(s))return null;let d=new Date(),p=""+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0"),c=[...s];return p+"_"+(c.length>20?c.slice(0,17).join("").trim()+"...":s)}
 '@
 $v9S4a = $v9S4a.TrimEnd("`r","`n")
 
@@ -568,14 +569,16 @@ if ($isV9 -and $hasRefresh) {
     $hasRetry  = ((Count-Str $text $retryMarker) -gt 0)
     # v13 prompt carries the stamp marker; the earlier 18-type prompt does not.
     # (The old probe looked for \u91CD\u6784, which v13 no longer contains.)
-    $isCurrentPrompt = ((Count-Str $text $stampMarker) -ge 1)
+    # DATE8 marks the YYYYMMDD stamp generation: the first v13 build stamped
+    # YYYYMMDDHHMM, so files carrying STAMP but not DATE8 must be rebuilt.
+    $isCurrentPrompt = (((Count-Str $text $stampMarker) -ge 1) -and ((Count-Str $text $date8Marker) -ge 1))
     $hasNoDefer = ((Count-Str $text $noDeferMarker) -gt 0)
     $hasShort   = ((Count-Str $text $shortGuardMarker) -gt 0)
     # A revision that still passes the whole options object to Ntc must be
     # rebuilt: its system message is an object, not a string.
     $isCurrentB4a = ((Count-Str $text $v9B4a) -ge 1 -and (Count-Str $text $v9B4aCall) -ge 1)
     if ($oldN -eq $RefreshTurns -and $hasRetry -and $isCurrentPrompt -and $hasNoDefer -and $isCurrentB4a -and $hasShort) {
-        Write-Host '[1/4] v13 title patch already present (timestamp prefix, 20-char intent cap, last-3-turns digest, retry, inline attempt, string system prompt, short-input guard lowered, same cadence); nothing to patch.'
+        Write-Host '[1/4] v13 title patch already present (YYYYMMDD prefix, 20-char intent cap, last-3-turns digest, retry, inline attempt, string system prompt, short-input guard lowered, same cadence); nothing to patch.'
         if ($NoRestart) {
             Write-Host '[4/4] done (NoRestart: leave ZCode closed).'
         } elseif ($zcodeExe) {
@@ -713,6 +716,7 @@ $patched = $patched.Replace($officialShortGuard, $shortGuardNew)
 # 4) post-conditions + syntax gate
 if ((Count-Str $patched $v9Marker) -ne 2) { throw 'v11 markers missing or duplicated after patch.' }
 if ((Count-Str $patched $stampMarker) -ne 1) { throw 'v13 stamp marker missing or duplicated after patch.' }
+if ((Count-Str $patched $date8Marker) -ne 1) { throw 'v13 date8 marker missing or duplicated after patch.' }
 if ((Count-Str $patched $refreshPrefix) -ne 1) { throw 'refresh marker missing after patch.' }
 if ((Count-Str $patched $refreshWwnNew) -ne 1) { throw 'refresh cooldown block missing.' }
 if ((Count-Str $patched $refreshObaNew) -ne 1) { throw 'same-title skip block missing.' }
@@ -749,7 +753,7 @@ if ((Hash-Bytes $newBytes) -eq $cjsHash) {
 } else {
     [System.IO.File]::WriteAllBytes("$cjsPath.tmp", $newBytes)
     Move-Item -Force "$cjsPath.tmp" $cjsPath
-    Write-Host "[3/4] v13 title patch written (ZCode $tag; YYYYMMDDHHMM_ prefix; 20-char intent; every $RefreshTurns turns; last-3-turns digest)"
+    Write-Host "[3/4] v13 title patch written (ZCode $tag; YYYYMMDD_ prefix; 20-char intent; every $RefreshTurns turns; last-3-turns digest)"
 }
 
 if ($NoRestart) {
