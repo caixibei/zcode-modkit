@@ -251,7 +251,7 @@ if ($state -eq 'unpatched') {
     Write-Host '[1/4] not applicable: this build is outside the legacy signature table' -ForegroundColor Yellow
     Write-Host "      (lang=$cOldLang/$cNewLang; $($counts -join ' '))" -ForegroundColor DarkGray
     Write-Host '      The 3.12.3/3.14.1 eligibility regression was fixed upstream (3.14.3+).'
-    Write-Host '      For ZCode 3.16.3+ use patch-zcode-title-lastturn.ps1 (task-type prefix + refresh).'
+    Write-Host '      For ZCode 3.16.3+ use patch-zcode-title-lastturn.ps1 (timestamp prefix + intent + refresh).'
     Write-Host '      Nothing was written.'
     if ($NoRestart) { exit 0 }
     Read-Host 'Press Enter to exit'
